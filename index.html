@@ -207,6 +207,16 @@ body.approval-pending #schoolApprovalBanner{display:block!important}
 body.auth-locked>header,body.auth-locked>.wrap{display:none!important}
 #schoolAuthGate{position:fixed;inset:0;z-index:99999;overflow:auto;background:linear-gradient(135deg,#062d5c,#0876df);display:grid;place-items:center;padding:22px;font-family:Arial,Helvetica,sans-serif}
 #schoolAuthGate .auth-card{width:min(100%,540px);background:#fff;border-radius:18px;padding:26px;box-shadow:0 22px 70px #001b3d55}
+#schoolAuthGate .auth-card{position:relative;overflow:hidden}
+#schoolAuthGate .auth-loading{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(255,255,255,.94);backdrop-filter:blur(5px);text-align:center}
+#schoolAuthGate .auth-loading.hidden{display:none!important}
+#schoolAuthGate .auth-loader-ring{width:54px;height:54px;border:5px solid #dce9fa;border-top-color:#0866d9;border-right-color:#13864b;border-radius:50%;animation:rasmAuthSpin .8s linear infinite}
+#schoolAuthGate .auth-loading strong{font-size:17px;color:#073b78}
+#schoolAuthGate .auth-loading span{font-size:13px;color:#526780}
+@keyframes rasmAuthSpin{to{transform:rotate(360deg)}}
+#schoolAuthGate .auth-primary:disabled{opacity:.82!important;cursor:wait!important}
+#schoolAuthGate .auth-primary .auth-button-spinner{display:inline-block;width:17px;height:17px;margin-right:9px;vertical-align:-3px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:rasmAuthSpin .7s linear infinite}
+
 #schoolAuthGate h1{margin:0;color:#073b78;font-size:25px;text-align:center}#schoolAuthGate .auth-sub{text-align:center;color:#63758c;margin:8px 0 22px;font-size:13px}
 #schoolAuthGate .auth-tabs{display:flex;gap:8px;margin-bottom:18px}#schoolAuthGate .auth-tabs button{flex:1;background:#e8f0fb;color:#17365f}#schoolAuthGate .auth-tabs button.active{background:#073b78;color:#fff}
 #schoolAuthGate .auth-field{margin:12px 0}#schoolAuthGate .auth-field label{display:block;font-size:13px;font-weight:700;margin-bottom:5px;color:#17365f}#schoolAuthGate input{width:100%;padding:12px;border:1px solid #c4d2e5;border-radius:8px;font-size:14px}
@@ -652,6 +662,21 @@ header{margin:0!important}
 .dashboard-school-logo{display:block;width:64px;height:64px;max-width:64px;object-fit:contain;padding:4px;border-radius:9px;background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.55);flex:0 0 64px}
 .dashboard-school-logo[hidden]{display:none!important}
 @media(max-width:600px){.dashboard-top-header{align-items:flex-start}.dashboard-header-identity{gap:7px}.dashboard-school-logo{width:48px;height:48px;max-width:48px;flex-basis:48px}}
+
+/* FINAL MOBILE BUTTON SIZE — readable labels and generous touch targets. */
+@media(max-width:760px){
+  button,.btn,input[type="button"],input[type="submit"],input[type="reset"]{
+    min-height:52px!important;padding:13px 16px!important;font-size:17px!important;
+    line-height:1.3!important;font-weight:800!important;
+  }
+  .sidebar .tabs>.tab{min-height:52px!important;padding:10px 9px!important;gap:9px!important}
+  .sidebar .tabs>.tab span:last-child{font-size:15px!important;line-height:1.25!important}
+  .sidebar .nav-icon{width:30px!important;height:30px!important;flex-basis:30px!important;font-size:18px!important}
+  .sidebar .help-menu>summary{min-height:50px!important;font-size:15px!important}
+  .sidebar .help-menu-items button{min-height:48px!important;font-size:14px!important}
+  #schoolAuthGate .auth-primary{min-height:56px!important;font-size:17px!important}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -825,6 +850,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 
 <div aria-live="polite" id="schoolAuthGate">
 <div class="auth-card">
+<div class="auth-loading hidden" id="authLoading" role="status" aria-live="polite">
+  <div class="auth-loader-ring" aria-hidden="true"></div>
+  <strong id="authLoadingTitle">Signing you in securely…</strong>
+  <span id="authLoadingText">Connecting to your school workspace. Please wait.</span>
+</div>
 <h1>RASM 360 TIMETABLE PRO</h1>
 <div class="auth-sub">School registration and secure access</div>
 <div class="auth-tabs" id="authTabs"><button class="active" id="showLogin" type="button">School Login</button><button id="showRegister" type="button">Register School</button></div>
@@ -996,7 +1026,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 <p class="small" style="margin-top:8px">This list includes standard curriculum subjects and subjects added by your school. Use Setup → Teachers, subjects and grade assignments to allocate a teacher and weekly lesson count for each grade.</p>
 <div class="grid" id="mainMenuSubjectList" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:12px"><span class="muted small">No subjects registered yet.</span></div>
 </div>
-<div class="panel"><h2>Registered Subject Management</h2><p class="small">Review registered subjects, see how many grade assignments use each subject, and remove subjects when necessary.</p></div><div class="panel" style="margin-top:12px"><h3>Subject Management — Registered Subjects</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Subject</th><th>Assignments</th><th>Action</th></tr></thead><tbody id="registeredSubjectsBody"></tbody></table></div><p class="small">Deleting a subject removes its saved grade assignments and subject-specific scheduling settings.</p></div></section><section class="tabpage hidden" id="teacherAssignments"><div class="panel"><h2>🗂️ Teacher Assignments</h2><p class="small">Assign subjects to teachers by grade or across the whole school, set weekly lesson counts, and review the assignment register.</p></div><p class="small">Choose a grade and select all the subjects you want to assign once. Start assignment, then choose a teacher for each subject; after saving, the form automatically moves to the next selected subject.</p><div class="grid"><div><label>1. Grade / Stream</label><select id="assignGrade"></select></div><div><label>Lessons per week</label><input id="weekly" max="25" min="1" type="number" value="5"/><p class="small">This value is remembered while you move between subjects and grades. It changes only when you edit it.</p></div></div><div style="margin:10px 0;padding:12px;border:1px solid #b9cfee;border-radius:9px;background:#f8fbff"><label for="assignmentMode"><b>Assignment method</b></label><select id="assignmentMode" style="width:100%;max-width:520px"><option value="grade">Existing method — assign several subjects to the selected grade</option><option value="school">Whole-school method — assign one subject across all grades, then move to the next subject</option></select><p class="small" style="margin:6px 0 0">Choose the method that suits your school. Both methods remain available.</p></div><select id="assignTeacher" style="display:none"></select><div class="small" id="teacherCountNote" style="margin-top:5px"></div><div style="margin-top:12px"><label>2. Select subjects to assign</label><div class="panel" id="subjectPicker" style="margin:0;padding:10px;min-height:54px"><span class="muted small">Select a grade to display subjects.</span></div><div class="actions"><button id="startSubjectAssignments" type="button">Assign selected subjects</button><button class="secondary" id="clearSubjectSelection" type="button">Clear selection</button></div><div class="small" style="margin-top:5px">Checked subjects will be assigned one after another. Already assigned subjects are marked and can also be selected if you want to change their teacher. Lessons per week can be changed separately for every subject.</div><div class="panel hidden" id="subjectAssignPanel" style="margin:10px 0 0;padding:12px;border:2px solid #0866d9"></div></div><div class="row" style="margin-top:10px"><div><label>Add subject(s) not listed (comma separated)</label><input id="subjectName" placeholder="e.g. Geography, Agriculture"/></div><div style="flex:0 0 auto;min-width:0"><button class="secondary" id="addAssignment">＋ Add subject(s) to list</button></div></div>
+<div class="panel"><h2>Registered Subject Management</h2><p class="small">Review registered subjects, see how many grade assignments use each subject, and remove subjects when necessary.</p></div><div class="panel" style="margin-top:12px"><h3>Subject Management — Registered Subjects</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>Subject</th><th>Timetable abbreviation</th><th>Assignments</th><th>Action</th></tr></thead><tbody id="registeredSubjectsBody"></tbody></table></div><p class="small">Deleting a subject removes its saved grade assignments and subject-specific scheduling settings.</p></div></section><section class="tabpage hidden" id="teacherAssignments"><div class="panel"><h2>🗂️ Teacher Assignments</h2><p class="small">Assign subjects to teachers by grade or across the whole school, set weekly lesson counts, and review the assignment register.</p></div><p class="small">Choose a grade and select all the subjects you want to assign once. Start assignment, then choose a teacher for each subject; after saving, the form automatically moves to the next selected subject.</p><div class="grid"><div><label>1. Grade / Stream</label><select id="assignGrade"></select></div><div><label>Lessons per week</label><input id="weekly" max="25" min="1" type="number" value="5"/><p class="small">This value is remembered while you move between subjects and grades. It changes only when you edit it.</p></div></div><div style="margin:10px 0;padding:12px;border:1px solid #b9cfee;border-radius:9px;background:#f8fbff"><label for="assignmentMode"><b>Assignment method</b></label><select id="assignmentMode" style="width:100%;max-width:520px"><option value="grade">Existing method — assign several subjects to the selected grade</option><option value="school">Whole-school method — assign one subject across all grades, then move to the next subject</option></select><p class="small" style="margin:6px 0 0">Choose the method that suits your school. Both methods remain available.</p></div><select id="assignTeacher" style="display:none"></select><div class="small" id="teacherCountNote" style="margin-top:5px"></div><div style="margin-top:12px"><label>2. Select subjects to assign</label><div class="panel" id="subjectPicker" style="margin:0;padding:10px;min-height:54px"><span class="muted small">Select a grade to display subjects.</span></div><div class="actions"><button id="startSubjectAssignments" type="button">Assign selected subjects</button><button class="secondary" id="clearSubjectSelection" type="button">Clear selection</button></div><div class="small" style="margin-top:5px">Checked subjects will be assigned one after another. Already assigned subjects are marked and can also be selected if you want to change their teacher. Lessons per week can be changed separately for every subject.</div><div class="panel hidden" id="subjectAssignPanel" style="margin:10px 0 0;padding:12px;border:2px solid #0866d9"></div></div><div class="row" style="margin-top:10px"><div><label>Add subject(s) not listed (comma separated)</label><input id="subjectName" placeholder="e.g. Geography, Agriculture"/></div><div style="flex:0 0 auto;min-width:0"><button class="secondary" id="addAssignment">＋ Add subject(s) to list</button></div></div>
 <div class="actions"><button class="secondary" id="clearAssignments">Clear assignments</button></div>
 <div class="table-wrap" style="margin-top:12px"><table class="data-table"><thead><tr><th>Teacher</th><th>Subject</th><th>Grade</th><th>Lessons/week</th><th>Action</th></tr></thead><tbody id="assignmentsBody"></tbody></table></div></section><section class="tabpage hidden" id="classAssignments"><div class="panel"><h2>🏫 Class Assignments</h2><p class="small">View every class or stream, the subjects assigned to it, the number of lessons per week, and the teacher responsible for each subject. This report is based on the saved Teacher Assignments.</p><div class="grid" style="margin-top:12px"><div><label for="classAssignmentsGrade">Filter class / stream</label><select id="classAssignmentsGrade"><option value="__all__">All classes</option></select></div><div><label>Displayed lesson total</label><div class="teacher-workload-total" id="classAssignmentsTotal" style="padding:10px;border:1px solid #d5dfeb;border-radius:8px">0 lessons/week</div></div></div></div><div class="panel" style="margin-top:12px"><div id="classAssignmentsBody" class="class-assignment-grid"><div class="teacher-workload-empty">No assignments yet.</div></div></div></section><section class="tabpage hidden" id="teacherWorkload"><div class="panel"><h2>📊 Teacher Workload Check</h2><p class="small">Review every teacher’s total weekly lessons and the exact subject and class assignments. This section updates automatically when teacher assignments change.</p></div><div aria-live="polite" class="teacher-workload-preview" id="teacherWorkloadPreview"></div></section><section class="tabpage hidden" id="gradeLessonCount"><div class="panel"><h2>📈 Grade Lesson Count</h2><p class="small">Independent weekly lesson summary for every grade or stream. Required lessons are calculated from saved teacher assignments; placed lessons are counted from the generated timetable, including PPI where applicable.</p><div class="teacher-workload-summary" id="gradeLessonCountSummary"></div></div><div class="panel" style="margin-top:12px"><div id="gradeLessonCountCards" class="grade-lesson-count-grid" aria-live="polite"><div class="teacher-workload-empty">Generate a timetable or add teacher assignments to view grade lesson counts.</div></div></div></section><section class="tabpage" id="setup">
 <div class="panel settings-panel"><h2>School timetable settings</h2>
@@ -1005,7 +1035,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 <div class="settings-group-content"><label>Grades to include</label><div class="small">Add any grade or stream name, for example 9 Red, 7A, 8 East or 6 Blue, then tick the grades to generate.</div><div class="row" style="margin-top:8px"><div><input aria-label="New grade name" id="newGradeName" placeholder="e.g. 9 Red or 7A"/></div><div style="flex:0 0 auto;min-width:0"><button id="addGradeBtn" type="button">＋ Add grade</button></div></div><div class="grid" id="grades" style="grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px"></div></div>
 </section>
 <section class="settings-group settings-day"><div aria-expanded="false" class="settings-group-title" data-settings-accordion="" role="button" tabindex="0"><span class="settings-icon">⏰</span><div><h3>2. Daily lesson structure</h3><p>Set the opening time and the length of each teaching period.</p></div></div>
-<div class="settings-group-content settings-fields"><div><label>Morning assembly starts</label><input id="assemblyTime" required="" type="time" value=""/><p class="small">Choose the time your school wants assembly to begin.</p></div><div><label>Assembly duration (minutes)</label><input id="assemblyMins" max="120" min="5" type="number" value="20"/></div><div><label>First lesson starts at (earliest)</label><input id="startTime" required="" type="time" value=""/><p class="small">If assembly ends later, the first lesson automatically starts after assembly.</p></div><div><label>Lesson duration (minutes)</label><input id="duration" max="90" min="20" type="number" value="40"/></div><div><label>Lessons per day</label><select id="periods"><option>8</option><option>6</option><option>7</option><option>9</option></select></div></div>
+<div class="settings-group-content settings-fields"><div><label>Morning assembly starts</label><input id="assemblyTime" required="" type="time" value=""/><p class="small">Choose the time your school wants assembly to begin.</p></div><div><label>Assembly duration (minutes)</label><input id="assemblyMins" max="120" min="5" type="number" value="20"/></div><div><label>First lesson starts at (earliest)</label><input id="startTime" required="" type="time" value=""/><p class="small">If assembly ends later, the first lesson automatically starts after assembly.</p></div><div style="grid-column:1/-1"><label>Daily lessons and exact times</label><p class="small">Add as many lessons as your school needs (up to 12). Set each lesson's start and end time. Lessons can run continuously, for example 8:00–8:40 then 8:40–9:20. Breaks are inserted after the lesson number you select below.</p><div class="table-wrap"><table class="data-table" style="min-width:520px"><thead><tr><th>Lesson</th><th>Starts</th><th>Ends</th><th>Duration</th><th>Action</th></tr></thead><tbody id="dailyLessonsBody"></tbody></table></div><div class="actions"><button class="green" id="addDailyLessonBtn" type="button">＋ Add next lesson</button><button class="secondary" id="resetDailyLessonsBtn" type="button">Reset lesson times</button></div><div id="dailyLessonSummary" class="mode-note" aria-live="polite">Your lesson times will appear here.</div><input id="duration" type="hidden" value="40"/><input id="periods" type="hidden" value="8"/></div></div>
 </section>
 <section class="settings-group settings-breaks"><div aria-expanded="false" class="settings-group-title" data-settings-accordion="" role="button" tabindex="0"><span class="settings-icon">☕</span><div><h3>3. Health breaks and lunch</h3><p>Configure short breaks and the main mid-day break.</p></div></div>
 <div class="settings-group-content settings-fields"><div><label>First health break duration (minutes)</label><input id="breakMins" max="45" min="5" type="number" value="10"/></div><div><label>First health break after lesson</label><select id="breakAfter"><option>2</option><option>1</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></div><div><label>Preferred first health break start (optional)</label><input id="breakTime" type="time" value=""/></div><div><label>Second health break duration (minutes)</label><input id="breakMins2" max="45" min="5" type="number" value="10"/></div><div><label>Second health break after lesson</label><select id="breakAfter2"><option>6</option><option>4</option><option>5</option><option>7</option><option>3</option><option>2</option></select></div><div><label>Preferred second health break start (optional)</label><input id="breakTime2" type="time" value=""/></div><div><label>Lunch / mid-day break duration (minutes)</label><input id="lunchMins" max="120" min="20" type="number" value="60"/></div><div><label>Lunch after lesson</label><select id="lunchAfter"><option>4</option><option>3</option><option>5</option><option>6</option></select></div><div><label>Preferred lunch start (optional)</label><input id="lunchTime" type="time" value=""/></div></div>
@@ -1083,7 +1113,7 @@ const SENIOR_STROKE_DEFAULTS=[
  ['Arabic','French','Business Studies','Chemistry','Metalwork','Literature in English','Computer Studies','History and Citizenship','Physics','Sports and Recreation','Islamic Religious Education'],
  ['Biology','Music and Dance','Media Technology','Fine Arts','Christian Religious Education','Theatre and Film','Fasihi ya Kiswahili','Electricity','Mandarin Chinese','Indigenous Languages','Hindu Religious Education']
 ];
-let assignments=[], customGrades=[], customSubjectNames=[], deletedSubjects=[], localTeachers=[], seniorCombinations=[], seniorBlocks={}, seniorRooms=[], seniorEditId=null, rules={double:[],morning:[],noConsecutivePairs:[],sameTimePairs:[],stroked:SENIOR_STROKE_DEFAULTS.map(x=>[...x]),freeAfternoons:[],freeAfternoonsByDay:{},cutoff:780,strictDouble:true,avoidSameDay:true,dailyMax:{}}, timetable=null, lastChecks=[], generationSequence=0, adjustmentHistory=[], inactiveTeachers=[];
+let assignments=[], customGrades=[], customSubjectNames=[], deletedSubjects=[], subjectAbbreviations={}, localTeachers=[], seniorCombinations=[], seniorBlocks={}, seniorRooms=[], seniorEditId=null, rules={double:[],morning:[],noConsecutivePairs:[],sameTimePairs:[],stroked:SENIOR_STROKE_DEFAULTS.map(x=>[...x]),freeAfternoons:[],freeAfternoonsByDay:{},cutoff:780,strictDouble:true,avoidSameDay:true,dailyMax:{}}, timetable=null, lastChecks=[], generationSequence=0, adjustmentHistory=[], inactiveTeachers=[];
 ensureSwalFallback();
 function asArray(v){if(Array.isArray(v))return v;if(v&&typeof v==='object')return Object.values(v);return [];}
 // Shared across generation, timetable rendering and CSV export. Handles Grade 4, 4A, 4 Red, etc.
@@ -1100,8 +1130,40 @@ function showStatus(msg,type='ok'){ensureSwalFallback();if(window.Swal&&typeof w
 async function askConfirm(title,text,confirmText='Yes, continue'){ensureSwalFallback();const result=await window.Swal.fire({title,text,icon:'warning',showCancelButton:true,confirmButtonText:confirmText,cancelButtonText:'Cancel',reverseButtons:true});return !!result.isConfirmed;}
 function selectedGrades(){return [...document.querySelectorAll('#grades input:checked')].map(x=>x.value)}
 function initGrades(){const existing=[...document.querySelectorAll('#grades input')],prior=new Set(existing.filter(x=>x.checked).map(x=>x.value)),had=existing.length>0;if(window.__savedGradeSelection){prior.clear();window.__savedGradeSelection.forEach(g=>prior.add(g));}const gs=gradeListFromRecords();$('grades').innerHTML=gs.map(g=>`<label class="checkline"><input type="checkbox" value="${esc(g)}" ${(!had&&!window.__savedGradeSelection||prior.has(g))?'checked':''}> ${esc(g)}</label>`).join('');window.__savedGradeSelection=null;document.querySelectorAll('#grades input').forEach(i=>i.addEventListener('change',save));}
-function save(){try{localStorage.setItem(rasmStorageKey('timetable'),JSON.stringify({schemaVersion:2,schoolUid:window.__rasmStorageScope==='guest'?null:window.__rasmStorageScope,assignments,customGrades,customSubjectNames,deletedSubjects,localTeachers,rules,timetable,settings:getSettings(),grades:selectedGrades(),schoolBranding,adjustmentHistory,inactiveTeachers,seniorCombinations,seniorBlocks,seniorRooms}));return true;}catch(e){console.error('RASM 360 local save failed:',e);showStatus('Your changes could not be saved in this browser. Download a backup, free browser storage, and try again.','err');return false;}}
-function getSettings(){return {assemblyTime:$('assemblyTime').value,assemblyMins:+$('assemblyMins').value,startTime:$('startTime').value,duration:+$('duration').value,periods:+$('periods').value,breakMins:+$('breakMins').value,breakMins2:+($('breakMins2')?.value||$('breakMins').value),breakAfter:+$('breakAfter').value,breakAfter2:+$('breakAfter2').value,breakTime:$('breakTime').value,breakTime2:$('breakTime2').value,lunchMins:+$('lunchMins').value,lunchAfter:+$('lunchAfter').value,lunchTime:$('lunchTime').value,gamesMins:+$('gamesMins').value,gamesTiming:$('gamesTiming').value,gamesTime:$('gamesTime').value};}
+function save(){try{localStorage.setItem(rasmStorageKey('timetable'),JSON.stringify({schemaVersion:2,schoolUid:window.__rasmStorageScope==='guest'?null:window.__rasmStorageScope,assignments,customGrades,customSubjectNames,deletedSubjects,subjectAbbreviations,localTeachers,rules,timetable,settings:getSettings(),grades:selectedGrades(),schoolBranding,adjustmentHistory,inactiveTeachers,seniorCombinations,seniorBlocks,seniorRooms}));return true;}catch(e){console.error('RASM 360 local save failed:',e);showStatus('Your changes could not be saved in this browser. Download a backup, free browser storage, and try again.','err');return false;}}
+function getSettings(){return {assemblyTime:$('assemblyTime').value,assemblyMins:+$('assemblyMins').value,startTime:$('startTime').value,duration:+$('duration').value,periods:+$('periods').value,lessonTimes:getDailyLessonTimes(),breakMins:+$('breakMins').value,breakMins2:+($('breakMins2')?.value||$('breakMins').value),breakAfter:+$('breakAfter').value,breakAfter2:+$('breakAfter2').value,breakTime:$('breakTime').value,breakTime2:$('breakTime2').value,lunchMins:+$('lunchMins').value,lunchAfter:+$('lunchAfter').value,lunchTime:$('lunchTime').value,gamesMins:+$('gamesMins').value,gamesTiming:$('gamesTiming').value,gamesTime:$('gamesTime').value};}
+let dailyLessonTimes=[];
+function clockToMinutes(v){if(!/^\d{2}:\d{2}$/.test(String(v||'')))return NaN;const [h,m]=v.split(':').map(Number);return h*60+m;}
+function minutesToClock(n){return `${String(Math.floor(n/60)%24).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
+function getDailyLessonTimes(){return dailyLessonTimes.map(x=>({start:x.start,end:x.end}));}
+function renderDailyLessons(){
+ const body=$('dailyLessonsBody');if(!body)return;
+ body.innerHTML=dailyLessonTimes.map((x,i)=>{const a=clockToMinutes(x.start),b=clockToMinutes(x.end),d=Number.isFinite(a)&&Number.isFinite(b)?b-a:0;return `<tr><td><b>Lesson ${i+1}</b></td><td><input aria-label="Lesson ${i+1} start time" type="time" data-lesson-index="${i}" data-lesson-field="start" value="${esc(x.start)}"></td><td><input aria-label="Lesson ${i+1} end time" type="time" data-lesson-index="${i}" data-lesson-field="end" value="${esc(x.end)}"></td><td>${d>0?d+' min':'—'}</td><td><button type="button" class="danger" data-remove-lesson="${i}" ${dailyLessonTimes.length<=1?'disabled':''}>Remove</button></td></tr>`;}).join('');
+ $('periods').value=dailyLessonTimes.length;$('duration').value=dailyLessonTimes.length?Math.round(dailyLessonTimes.reduce((n,x)=>n+Math.max(0,clockToMinutes(x.end)-clockToMinutes(x.start)),0)/dailyLessonTimes.length):40;
+ const preview=$('dailyLessonSummary');
+ ['breakAfter','breakAfter2','lunchAfter'].forEach(id=>{const el=$(id);if(!el)return;const old=Number(el.value)||1;el.innerHTML=Array.from({length:dailyLessonTimes.length},(_,i)=>`<option value="${i+1}">After lesson ${i+1}</option>`).join('');el.value=String(Math.min(old,dailyLessonTimes.length));});
+ if(preview){
+  let rows='';
+  if(/^\\d{2}:\\d{2}$/.test($('assemblyTime').value)&&/^\\d{2}:\\d{2}$/.test($('startTime').value)){
+   const generated=makeSlots(getSettings());
+   rows=generated.map(x=>`<tr><td>${esc(x.kind==='lesson'?'Lesson '+x.period:x.label)}</td><td>${esc(x.time)}</td></tr>`).join('');
+  }else{
+   rows=dailyLessonTimes.map((x,i)=>`<tr><td>Lesson ${i+1}</td><td>${esc(x.start||'—')} – ${esc(x.end||'—')}</td></tr>`).join('');
+  }
+  preview.innerHTML=`<b>Daily schedule preview — breaks shown in their selected positions</b><div class="table-wrap"><table class="data-table" style="min-width:360px"><thead><tr><th>Lesson / activity</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table></div><span class="small">Breaks and lunch appear immediately after the lesson numbers selected above. The generated timetable will show these activities in the same positions.</span>`;
+ }
+}
+function initialiseDailyLessons(saved){
+ if(Array.isArray(saved)&&saved.length){dailyLessonTimes=saved.slice(0,12).map(x=>({start:String(x.start||''),end:String(x.end||'')}));}
+ else {const start=clockToMinutes($('startTime').value)||480,duration=Number($('duration').value)||40,count=Math.max(1,Math.min(12,Number($('periods').value)||8));dailyLessonTimes=Array.from({length:count},(_,i)=>({start:minutesToClock(start+i*duration),end:minutesToClock(start+(i+1)*duration)}));}
+ renderDailyLessons();
+}
+function validateDailyLessons(){
+ if(!dailyLessonTimes.length)return 'Add at least one lesson.';
+ for(let i=0;i<dailyLessonTimes.length;i++){const a=clockToMinutes(dailyLessonTimes[i].start),b=clockToMinutes(dailyLessonTimes[i].end);if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a)return `Lesson ${i+1} must have a valid end time later than its start time.`;if(i&&a<clockToMinutes(dailyLessonTimes[i-1].end))return `Lesson ${i+1} overlaps the previous lesson. Adjust the times so lessons do not overlap.`;}
+ return '';
+}
+
 const SENIOR_PATHWAYS=['STEM','Social Sciences','Arts and Sports Science'];
 function seniorGradeKey(g){
  const raw=String(g??'').trim().replace(/^grade\s*/i,'').trim();
@@ -1168,56 +1230,28 @@ function restoreSaved(){
   const arrays=['assignments','customGrades','customSubjectNames','deletedSubjects','localTeachers','seniorCombinations','seniorRooms','adjustmentHistory','inactiveTeachers'];
   for(const k of arrays)if(x[k]!=null&&!Array.isArray(x[k]))throw new Error(`Saved ${k} data is invalid.`);
   if(x.assignments?.some(a=>!a||typeof a!=='object'||Array.isArray(a)||!String(a.teacher||'').trim()||!String(a.subject||'').trim()||!String(a.grade||'').trim()||!Number.isFinite(Number(a.weekly))||Number(a.weekly)<1||Number(a.weekly)>25))throw new Error('One or more saved assignments are incomplete or invalid.');
+  if(x.subjectAbbreviations!=null&&(typeof x.subjectAbbreviations!=='object'||Array.isArray(x.subjectAbbreviations)))throw new Error('Saved subject abbreviation data is invalid.');
   if(x.timetable!=null&&(!x.timetable||typeof x.timetable!=='object'||!Array.isArray(x.timetable.grades)||!x.timetable.grid||typeof x.timetable.grid!=='object'))throw new Error('Saved timetable structure is invalid.');
   // Validate first; only then apply any saved state to the live workspace.
   const nextRules=x.rules&&typeof x.rules==='object'&&!Array.isArray(x.rules)?{...rules,...x.rules}:{...rules};
-  assignments=x.assignments||[];customGrades=x.customGrades||[];customSubjectNames=x.customSubjectNames||[];deletedSubjects=x.deletedSubjects||[];localTeachers=x.localTeachers||[];
+  assignments=x.assignments||[];customGrades=x.customGrades||[];customSubjectNames=x.customSubjectNames||[];deletedSubjects=x.deletedSubjects||[];subjectAbbreviations=x.subjectAbbreviations&&typeof x.subjectAbbreviations==='object'&&!Array.isArray(x.subjectAbbreviations)?x.subjectAbbreviations:{};localTeachers=x.localTeachers||[];
   seniorCombinations=Array.isArray(x.seniorCombinations)?x.seniorCombinations:[];seniorBlocks=x.seniorBlocks&&typeof x.seniorBlocks==='object'&&!Array.isArray(x.seniorBlocks)?x.seniorBlocks:{};seniorRooms=Array.isArray(x.seniorRooms)?x.seniorRooms:[];
   rules=nextRules;rules.double=Array.isArray(rules.double)?rules.double:[];rules.morning=Array.isArray(rules.morning)?rules.morning:[];rules.noConsecutivePairs=Array.isArray(rules.noConsecutivePairs)?rules.noConsecutivePairs:[];rules.sameTimePairs=Array.isArray(rules.sameTimePairs)?rules.sameTimePairs:[];rules.stroked=Array.isArray(rules.stroked)?rules.stroked:[];rules.dailyMax=rules.dailyMax&&typeof rules.dailyMax==='object'&&!Array.isArray(rules.dailyMax)?rules.dailyMax:{};rules.freeAfternoons=Array.isArray(rules.freeAfternoons)?rules.freeAfternoons:[];rules.freeAfternoonsByDay=rules.freeAfternoonsByDay&&typeof rules.freeAfternoonsByDay==='object'?rules.freeAfternoonsByDay:Object.fromEntries(rules.freeAfternoons.map(n=>[n,[...DAYS]]));
   if(!Number.isFinite(Number(rules.cutoff))||Number(rules.cutoff)<100)rules.cutoff=780;
   timetable=x.timetable||null;adjustmentHistory=Array.isArray(x.adjustmentHistory)?x.adjustmentHistory:[];inactiveTeachers=Array.isArray(x.inactiveTeachers)?x.inactiveTeachers:[];
-  if(x.settings&&typeof x.settings==='object')Object.entries(x.settings).forEach(([k,v])=>{if($(k))$(k).value=v});if(Array.isArray(x.grades))window.__savedGradeSelection=x.grades;if(x.schoolBranding&&typeof x.schoolBranding==='object')schoolBranding={...schoolBranding,...x.schoolBranding};
+  if(x.settings&&typeof x.settings==='object'){Object.entries(x.settings).forEach(([k,v])=>{if($(k)&&k!=='lessonTimes')$(k).value=v});initialiseDailyLessons(x.settings.lessonTimes);}if(Array.isArray(x.grades))window.__savedGradeSelection=x.grades;if(x.schoolBranding&&typeof x.schoolBranding==='object')schoolBranding={...schoolBranding,...x.schoolBranding};
  }catch(e){console.error('RASM saved workspace could not be restored:',e);showStatus('Saved workspace could not be loaded safely. Your browser copy was left untouched; download or recover a valid backup before continuing.','err');}
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-// Master timetable display labels only: stored curriculum subject names remain unchanged.
-const MASTER_SUBJECT_ABBREVIATIONS = {
- 'kiswahili':'Kiswa','english':'Eng','mathematics':'Maths','maths':'Maths',
- 'integrated science':'Int Sci','general science':'Gen Sci','agriculture':'Agric',
- 'biology':'Bio','chemistry':'Chem','physics':'Phys','geography':'Geo',
- 'history and citizenship':'Hist & Cit','history':'Hist','computer studies':'Comp',
- 'business studies':'Bus','christian religious education':'CRE',
- 'islamic religious education':'IRE','hindu religious education':'HRE',
- 'physical education':'PE','community service learning':'CSL',
- 'creative arts':'C. Arts','performing arts':'Perf Arts',
- 'social studies':'Soc Stud','environmental activities':'Env Act',
- 'science and technology':'Sci & Tech','pre-technical studies':'Pre-Tech',
- 'integrated science and technology':'Int Sci & Tech',
- 'home science':'Home Sci','general science':'Gen Sci',
- 'literature in english':'Lit Eng','fasihi ya kiswahili':'Fasihi',
- 'indigenous languages':'Ind Lang','sign language':'Sign Lang',
- 'building construction':'Bldg Const','marine and fisheries technology':'Marine Tech',
- 'power mechanics':'Power Mech','sports and recreation':'Sports & Rec',
- 'theatre and film':'Theatre/Film','media technology':'Media Tech',
- 'music and dance':'Music/Dance','fine arts':'Fine Arts',
- 'community service learning (csl)':'CSL','ict skills':'ICT',
- 'pastoral programme instruction':'PPI','personal and group study':'Study',
- 'personal / group study':'Study','aviation':'Aviation',
- 'electricity':'Elect','woodwork':'Woodwork','metalwork':'Metalwork',
- 'french':'French','german':'German','arabic':'Arabic','mandarin chinese':'Mandarin',
- 'life skills education':'Life Skills','religious education':'Rel Ed'
-};
+// Timetable subject labels are controlled by each school's Subject Register.
+// A blank abbreviation deliberately falls back to the complete registered subject name.
+function subjectAbbreviationKey(subject){return String(subject??'').trim().toLocaleLowerCase().replace(/\s+/g,' ');}
 function masterSubjectLabel(subject){
  const full=String(subject??'').trim();
  if(!full)return '';
- const key=full.toLocaleLowerCase().replace(/\s+/g,' ');
- if(MASTER_SUBJECT_ABBREVIATIONS[key])return MASTER_SUBJECT_ABBREVIATIONS[key];
- // Compact unfamiliar long subject names without changing the saved subject itself.
- if(full.length<=12)return full;
- const words=full.split(/\s+/).filter(Boolean);
- if(words.length>1)return words.map(w=>w.length<=3?w:w.slice(0,3)).join(' ');
- return full.slice(0,10);
+ const abbreviation=subjectAbbreviations[subjectAbbreviationKey(full)];
+ return String(abbreviation??'').trim()||full;
 }
 function activityShortLabel(label){
  const value=String(label||'').trim().toLowerCase();
@@ -1530,13 +1564,23 @@ function renderClassAssignments(){
 }
 function renderManagementTables(){
  const tb=$('registeredTeachersBody');if(tb){tb.innerHTML=localTeachers.length?localTeachers.map((t,i)=>`<tr><td>${esc(t.name)}</td><td><button type="button" class="danger" data-delete-teacher="${i}">Delete</button></td></tr>`).join(''):'<tr><td colspan="2">No locally registered teachers.</td></tr>';tb.querySelectorAll('[data-delete-teacher]').forEach(b=>b.onclick=async()=>{const t=localTeachers[+b.dataset.deleteTeacher];if(!t||!await askConfirm('Delete teacher?',`Delete ${t.name}? Their assignments and selection-list entries will be removed.`,'Delete teacher'))return;const name=t.name;localTeachers=localTeachers.filter(x=>x!==t);assignments=assignments.filter(a=>String(a.teacher||'').toLowerCase()!==name.toLowerCase());rules.freeAfternoonsByDay=rules.freeAfternoonsByDay||{};Object.keys(rules.freeAfternoonsByDay).forEach(k=>{if(k.toLowerCase()===name.toLowerCase())delete rules.freeAfternoonsByDay[k];});rules.freeAfternoons=(rules.freeAfternoons||[]).filter(x=>String(x).toLowerCase()!==name.toLowerCase());inactiveTeachers=inactiveTeachers.filter(x=>String(x).toLowerCase()!==name.toLowerCase());timetable=null;renderAll();save();showStatus(`${name} deleted and lists updated.`);});}
- const st=$('registeredSubjectsBody');if(st){const subs=allKnownSubjects();st.innerHTML=subs.length?subs.map(sub=>{const n=assignments.filter(a=>String(a.subject).toLowerCase()===sub.toLowerCase()).length;return `<tr><td>${esc(sub)}</td><td>${n}</td><td><button type="button" class="danger" data-delete-subject="${esc(sub)}">Delete</button></td></tr>`;}).join(''):'<tr><td colspan="3">No subjects registered.</td></tr>';st.querySelectorAll('[data-delete-subject]').forEach(b=>b.onclick=async()=>{const sub=b.dataset.deleteSubject;if(!sub||!await askConfirm('Delete subject?',`Delete ${sub}? All assignments and subject-specific rules referencing it will be removed.`,'Delete subject'))return;const low=sub.toLowerCase();assignments=assignments.filter(a=>String(a.subject||'').toLowerCase()!==low);customSubjectNames=customSubjectNames.filter(x=>String(x).toLowerCase()!==low);if(!deletedSubjects.some(x=>x.toLowerCase()===low))deletedSubjects.push(sub);localTeachers.forEach(t=>t.subjects=(t.subjects||[]).filter(x=>String(x).toLowerCase()!==low));['double','morning','noConsecutivePairs'].forEach(k=>rules[k]=(rules[k]||[]).filter(x=>String(x).toLowerCase()!==low));rules.dailyMax=Object.fromEntries(Object.entries(rules.dailyMax||{}).filter(([k])=>k.toLowerCase()!==low));rules.sameTimePairs=(rules.sameTimePairs||[]).filter(pair=>!pair.some(x=>String(x).toLowerCase()===low));rules.stroked=(rules.stroked||[]).map(group=>group.filter(x=>String(x).toLowerCase()!==low)).filter(group=>group.length);selectedAssignSubjects.delete(sub);subjectAssignQueue=subjectAssignQueue.filter(x=>String(x).toLowerCase()!==low);if(String(activeAssignSubject).toLowerCase()===low)activeAssignSubject='';timetable=null;renderAll();save();showStatus(`${sub} deleted from the subject list and assignments.`);});}
+ const st=$('registeredSubjectsBody');if(st){const subs=allKnownSubjects();st.innerHTML=subs.length?subs.map(sub=>{const n=assignments.filter(a=>String(a.subject).toLowerCase()===sub.toLowerCase()).length;return `<tr><td>${esc(sub)}</td><td><input type="text" maxlength="16" autocomplete="off" aria-label="Timetable abbreviation for ${esc(sub)}" placeholder="Full name" value="${esc(subjectAbbreviations[subjectAbbreviationKey(sub)]||'')}" data-subject-abbreviation="${esc(sub)}" style="max-width:130px"></td><td>${n}</td><td><button type="button" class="danger" data-delete-subject="${esc(sub)}">Delete</button></td></tr>`;}).join(''):'<tr><td colspan="4">No subjects registered.</td></tr>';st.querySelectorAll('[data-subject-abbreviation]').forEach(input=>input.onchange=()=>saveSubjectAbbreviation(input.dataset.subjectAbbreviation,input.value));st.querySelectorAll('[data-delete-subject]').forEach(b=>b.onclick=async()=>{const sub=b.dataset.deleteSubject;if(!sub||!await askConfirm('Delete subject?',`Delete ${sub}? All assignments and subject-specific rules referencing it will be removed.`,'Delete subject'))return;const low=sub.toLowerCase();delete subjectAbbreviations[subjectAbbreviationKey(sub)];assignments=assignments.filter(a=>String(a.subject||'').toLowerCase()!==low);customSubjectNames=customSubjectNames.filter(x=>String(x).toLowerCase()!==low);if(!deletedSubjects.some(x=>x.toLowerCase()===low))deletedSubjects.push(sub);localTeachers.forEach(t=>t.subjects=(t.subjects||[]).filter(x=>String(x).toLowerCase()!==low));['double','morning','noConsecutivePairs'].forEach(k=>rules[k]=(rules[k]||[]).filter(x=>String(x).toLowerCase()!==low));rules.dailyMax=Object.fromEntries(Object.entries(rules.dailyMax||{}).filter(([k])=>k.toLowerCase()!==low));rules.sameTimePairs=(rules.sameTimePairs||[]).filter(pair=>!pair.some(x=>String(x).toLowerCase()===low));rules.stroked=(rules.stroked||[]).map(group=>group.filter(x=>String(x).toLowerCase()!==low)).filter(group=>group.length);selectedAssignSubjects.delete(sub);subjectAssignQueue=subjectAssignQueue.filter(x=>String(x).toLowerCase()!==low);if(String(activeAssignSubject).toLowerCase()===low)activeAssignSubject='';timetable=null;renderAll();save();showStatus(`${sub} deleted from the subject list and assignments.`);});}
+}
+function saveSubjectAbbreviation(subject,value){
+ const key=subjectAbbreviationKey(subject);if(!key)return;
+ const clean=String(value??'').trim().slice(0,16);
+ if(clean)subjectAbbreviations[key]=clean;else delete subjectAbbreviations[key];
+ save();
+ // Refresh the visible timetable immediately so abbreviation edits take effect without regeneration.
+ if(timetable)renderTimetable();
+ showStatus(clean?`${subject}: timetable abbreviation saved.`:`${subject}: full subject name will appear on the timetable.`);
 }
 function renderMainMenuSubjects(){
  const list=$("mainMenuSubjectList"),count=$("mainMenuSubjectCount");if(!list||!count)return;
  const all=allKnownSubjects();count.textContent=`${all.length} subject${all.length===1?'':'s'}`;
  if(!all.length){list.innerHTML='<span class="muted small">No subjects registered yet. Add your first subject above.</span>';return;}
- list.innerHTML=all.map(sub=>{const assigned=assignments.filter(a=>String(a.subject||'').trim().toLowerCase()===sub.toLowerCase()).length;return `<div style="padding:10px 12px;border:1px solid #d5e1f1;border-left:4px solid #1769c2;border-radius:8px;background:#f8fbff"><strong>${esc(sub)}</strong><div class="small" style="margin-top:4px">${assigned} grade/stream assignment${assigned===1?'':'s'}</div></div>`;}).join('');
+ list.innerHTML=all.map(sub=>{const assigned=assignments.filter(a=>String(a.subject||'').trim().toLowerCase()===sub.toLowerCase()).length;return `<div style="padding:10px 12px;border:1px solid #d5e1f1;border-left:4px solid #1769c2;border-radius:8px;background:#f8fbff"><strong>${esc(sub)}</strong><label class="small" style="display:block;margin-top:8px" for="subjectAbbr_${encodeURIComponent(subjectAbbreviationKey(sub)).replace(/%/g,'_')}">Timetable abbreviation</label><input id="subjectAbbr_${encodeURIComponent(subjectAbbreviationKey(sub)).replace(/%/g,'_')}" type="text" maxlength="16" autocomplete="off" placeholder="Leave blank to show full name" value="${esc(subjectAbbreviations[subjectAbbreviationKey(sub)]||'')}" data-subject-abbreviation="${esc(sub)}" style="width:100%;margin-top:3px"><div class="small" style="margin-top:4px">${assigned} grade/stream assignment${assigned===1?'':'s'}</div></div>`;}).join('');
+ list.querySelectorAll('[data-subject-abbreviation]').forEach(input=>input.onchange=()=>saveSubjectAbbreviation(input.dataset.subjectAbbreviation,input.value));
 }
 function addSubjectsFromMainMenu(){
  const field=$("mainMenuSubjectName"),feedback=$("mainMenuSubjectFeedback");
@@ -1609,34 +1653,37 @@ function addAssignment(){
 function loadSamples(){assignments=[];const people=[['A. Wanjiku','Mathematics'],['J. Otieno','English'],['M. Njeri','Kiswahili'],['P. Kamau','Science'],['S. Achieng','Social Studies'],['D. Mwangi','CRE'],['L. Chebet','Agriculture'],['R. Kiptoo','Creative Arts'],['F. Hassan','Pre-Technical Studies'],['E. Mutua','Physical Education'],['C. Maina','ICT']];for(let g=4;g<=9;g++){people.forEach(([teacher,subject],i)=>assignments.push({teacher:teacher+' (G'+g+')',subject,grade:String(g),weekly:subject==='Mathematics'||subject==='English'?5:subject==='Kiswahili'||subject==='Science'?4:2}));}rules.double=['Mathematics','Science','Creative Arts','Pre-Technical Studies'];rules.morning=['Mathematics','English','Kiswahili','Science'];renderAll();save();showStatus('Sample assignments loaded. These are demonstration records; replace them with your actual staff and subjects.');}
 function mins(t){let [h,m]=t.split(':').map(Number);return h*60+m;}function fmt(m){let h=Math.floor(m/60),mm=m%60;return `${String(h%12||12).padStart(2,'0')}:${String(mm).padStart(2,'0')} ${h<12?'AM':'PM'}`;}
 function makeSlots(settings){
- const slots=[],conflicts=[];let cur=mins(settings.assemblyTime);
- const duration=Math.max(1,Number(settings.duration)||40),periods=Math.max(1,Math.floor(Number(settings.periods)||8));
- const validClock=v=>typeof v==='string'&&/^\d{2}:\d{2}$/.test(v)&&mins(v)>=0&&mins(v)<1440;
- const addActivity=(kind,label,durationMins,preferred,strict=false)=>{
-  const valid=preferred&&validClock(preferred),requested=valid?mins(preferred):cur;
-  if(strict&&!valid)conflicts.push(`${label}: enter a valid preferred start time.`);
-  if(strict&&requested<cur)conflicts.push(`${label}: selected start ${fmt(requested)} is earlier than the preceding activity ends at ${fmt(cur)}.`);
-  const start=strict?requested:Math.max(cur,requested);
-  if(start>cur)slots.push({kind:'gap',label:'Unscheduled time',start:cur,end:start});
-  const end=start+Math.max(0,Number(durationMins)||0);slots.push({kind,label,start,end});cur=end;
- };
- addActivity('Assembly','Assembly',settings.assemblyMins??20,settings.assemblyTime);
- cur=Math.max(cur,mins(settings.startTime));
- if(settings.gamesTiming==='before')addActivity('Games','Games',settings.gamesMins,settings.gamesTime);
- const break1After=Math.max(1,Math.min(periods-1,Math.floor(Number(settings.breakAfter)||2))),break2After=Math.max(break1After+1,Math.min(periods-1,Math.floor(Number(settings.breakAfter2)||6))); 
- const byBoundary=new Map(),queue=(p,a)=>{if(!byBoundary.has(p))byBoundary.set(p,[]);byBoundary.get(p).push(a);};
- queue(break1After,{kind:'Break',label:'First Health Break',duration:settings.breakMins,preferred:settings.breakTime,strict:!!settings.breakTime});
- if(periods>=4)queue(break2After,{kind:'Break',label:'Second Health Break',duration:settings.breakMins2??settings.breakMins,preferred:settings.breakTime2,strict:!!settings.breakTime2});
- const lunchAfter=Math.max(1,Math.min(periods-1,Math.floor(Number(settings.lunchAfter)||4)));
- queue(lunchAfter,{kind:'Lunch',label:'Lunch',duration:settings.lunchMins,preferred:settings.lunchTime,strict:!!settings.lunchTime});
- for(let p=1;p<=periods;p++){
-  slots.push({kind:'lesson',period:p,start:cur,end:cur+duration});cur+=duration;
-  const activities=(byBoundary.get(p)||[]).slice().sort((a,b)=>(a.preferred&&validClock(a.preferred)?mins(a.preferred):cur)-(b.preferred&&validClock(b.preferred)?mins(b.preferred):cur));
-  activities.forEach(a=>addActivity(a.kind,a.label,a.duration,a.preferred,a.strict));
+  const slots=[],conflicts=[];let cur=mins(settings.assemblyTime);
+  const lessons=Array.isArray(settings.lessonTimes)&&settings.lessonTimes.length?settings.lessonTimes:null;
+  const duration=Math.max(1,Number(settings.duration)||40),periods=lessons?lessons.length:Math.max(1,Math.min(12,Math.floor(Number(settings.periods)||8)));
+  const validClock=v=>typeof v==='string'&&/^\d{2}:\d{2}$/.test(v)&&mins(v)>=0&&mins(v)<1440;
+  const addActivity=(kind,label,durationMins,preferred,strict=false)=>{
+   const valid=preferred&&validClock(preferred),requested=valid?mins(preferred):cur;
+   if(strict&&!valid)conflicts.push(`${label}: enter a valid preferred start time.`);
+   if(strict&&requested<cur)conflicts.push(`${label}: selected start ${fmt(requested)} is earlier than the preceding activity ends at ${fmt(cur)}.`);
+   const start=strict?requested:Math.max(cur,requested);
+   if(start>cur)slots.push({kind:'gap',label:'Unscheduled time',start:cur,end:start});
+   const end=start+Math.max(0,Number(durationMins)||0);slots.push({kind,label,start,end});cur=end;
+  };
+  addActivity('Assembly','Assembly',settings.assemblyMins??20,settings.assemblyTime);
+  cur=Math.max(cur,mins(settings.startTime));
+  if(settings.gamesTiming==='before')addActivity('Games','Games',settings.gamesMins,settings.gamesTime);
+  const break1After=Math.max(1,Math.min(periods,Math.floor(Number(settings.breakAfter)||2))),break2After=Math.max(1,Math.min(periods,Math.floor(Number(settings.breakAfter2)||6)));
+  const byBoundary=new Map(),queue=(p,a)=>{if(!byBoundary.has(p))byBoundary.set(p,[]);byBoundary.get(p).push(a);};
+  queue(break1After,{kind:'Break',label:'First Health Break',duration:settings.breakMins,preferred:settings.breakTime,strict:!!settings.breakTime});
+  if(periods>=4)queue(break2After,{kind:'Break',label:'Second Health Break',duration:settings.breakMins2??settings.breakMins,preferred:settings.breakTime2,strict:!!settings.breakTime2});
+  const lunchAfter=Math.max(1,Math.min(periods,Math.floor(Number(settings.lunchAfter)||4)));
+  queue(lunchAfter,{kind:'Lunch',label:'Lunch',duration:settings.lunchMins,preferred:settings.lunchTime,strict:!!settings.lunchTime});
+  for(let p=1;p<=periods;p++){
+   const configured=lessons?.[p-1];let lessonStart=cur,lessonEnd=cur+duration;
+   if(configured){lessonStart=mins(configured.start);lessonEnd=mins(configured.end);if(lessonStart<cur)conflicts.push(`Lesson ${p} starts at ${fmt(lessonStart)} before the preceding activity ends at ${fmt(cur)}.`);if(lessonEnd<=lessonStart)conflicts.push(`Lesson ${p} must end after it starts.`);if(lessonStart>cur)slots.push({kind:'gap',label:'Unscheduled time',start:cur,end:lessonStart});}
+   slots.push({kind:'lesson',period:p,start:lessonStart,end:lessonEnd});cur=lessonEnd;
+   const activities=(byBoundary.get(p)||[]).slice().sort((a,b)=>(a.preferred&&validClock(a.preferred)?mins(a.preferred):cur)-(b.preferred&&validClock(b.preferred)?mins(b.preferred):cur));
+   activities.forEach(a=>addActivity(a.kind,a.label,a.duration,a.preferred,a.strict));
+  }
+  if(settings.gamesTiming!=='before')addActivity('Games','Games',settings.gamesMins,settings.gamesTime);
+  const result=slots.filter(x=>x.kind!=='gap').map(x=>({...x,time:`${fmt(x.start)} – ${fmt(x.end)}`}));result.conflicts=conflicts;return result;
  }
- if(settings.gamesTiming!=='before')addActivity('Games','Games',settings.gamesMins,settings.gamesTime);
- const result=slots.filter(x=>x.kind!=='gap').map(x=>({...x,time:`${fmt(x.start)} – ${fmt(x.end)}`}));result.conflicts=conflicts;return result;
-}
 let generationStartedAt=0,generationRate=0,generationProgressMax=1,generationDeadline=0,generationTimedOut=false;
 function updateGenerationProgress(phase,done,total,phaseStart=0){
  const panel=$('generationProgress');if(!panel)return;panel.classList.remove('hidden');
@@ -1681,7 +1728,8 @@ async function generate(){
   }
   const hasGrade46=gs.some(isGrade46);
   if(!/^\d{2}:\d{2}$/.test(set.assemblyTime||'')||!/^\d{2}:\d{2}$/.test(set.startTime||'')){showStatus('Enter your school’s own assembly start time and first lesson start time in Daily lesson structure.','err');return;}
-  if(set.duration<20||set.duration>90||set.periods<1||set.periods>10||set.breakMins<5||set.breakMins>45||set.breakMins2<5||set.breakMins2>45||set.lunchMins<20||set.lunchMins>120){showStatus('Check lesson duration, lesson count, both health-break durations and lunch duration.','err');return;}
+  const lessonProblem=validateDailyLessons();if(lessonProblem){finishGenerationProgress(false);showStatus(lessonProblem,'err');return;}
+  if(set.periods<1||set.periods>12||set.breakMins<5||set.breakMins>45||set.breakMins2<5||set.breakMins2>45||set.lunchMins<20||set.lunchMins>120){showStatus('Check lesson duration, lesson count, both health-break durations and lunch duration.','err');return;}
 
   // Keep the previously generated timetable intact until generation validation passes.
 
@@ -2766,27 +2814,33 @@ $('generationMode').onchange=()=>{let m=$('generationMode').value;$('teacherPick
  const title=$('timetableTitle').textContent.trim()||'timetable';const safe=title.replace(/[^a-z0-9_-]+/gi,'_').replace(/^_+|_+$/g,'').slice(0,90)||'timetable';const link=document.createElement('a');link.download=`RASM360_${safe}.png`;link.href=canvas.toDataURL('image/png');link.click();showStatus('Screenshot saved as PNG.');
  }catch(err){console.error('Timetable screenshot failed:',err);showStatus('Could not create screenshot. Try again or use Print.','err');}finally{btn.disabled=false;btn.textContent=oldText;}
 };$('pdfBtn').onclick=()=>$('printBtn').click();$('csvBtn').onclick=exportCSV;
-$('backupBtn').onclick=()=>{if(window.__rasmPaymentApproved!==true){showStatus('A full timetable backup is available after the RASM 360 administrator approves the KSh 2,000 school payment.','err');return;}download(JSON.stringify({schemaVersion:2,schoolUid:window.__rasmStorageScope==='guest'?null:window.__rasmStorageScope,assignments,customGrades,customSubjectNames,deletedSubjects,localTeachers,rules,timetable,settings:getSettings(),grades:selectedGrades(),schoolBranding,adjustmentHistory,inactiveTeachers,seniorCombinations,seniorBlocks,seniorRooms,managementVersions:window.RASM360Management?.getVersions?.()||[],roomAllocations:window.RASM360Management?.getRooms?.()||{}},null,2),'rasm360-timetable-backup.json','application/json');};
+$('backupBtn').onclick=()=>{if(window.__rasmPaymentApproved!==true){showStatus('A full timetable backup is available after the RASM 360 administrator approves the KSh 2,000 school payment.','err');return;}download(JSON.stringify({schemaVersion:2,schoolUid:window.__rasmStorageScope==='guest'?null:window.__rasmStorageScope,assignments,customGrades,customSubjectNames,deletedSubjects,subjectAbbreviations,localTeachers,rules,timetable,settings:getSettings(),grades:selectedGrades(),schoolBranding,adjustmentHistory,inactiveTeachers,seniorCombinations,seniorBlocks,seniorRooms,managementVersions:window.RASM360Management?.getVersions?.()||[],roomAllocations:window.RASM360Management?.getRooms?.()||{}},null,2),'rasm360-timetable-backup.json','application/json');};
 function validateRasmBackup(x){
  if(!x||typeof x!=='object'||Array.isArray(x))throw new Error('Backup must be a JSON object.');
  if(x.schemaVersion!=null&&![1,2].includes(Number(x.schemaVersion)))throw new Error('This backup version is not supported by this release.');
  const arr=['assignments','customGrades','customSubjectNames','deletedSubjects','localTeachers','seniorCombinations','seniorRooms','adjustmentHistory','inactiveTeachers','grades','managementVersions'];
  for(const k of arr)if(x[k]!=null&&!Array.isArray(x[k]))throw new Error(`${k} must be an array.`);
  if((x.assignments||[]).some((a,i)=>!a||typeof a!=='object'||Array.isArray(a)||!String(a.teacher||'').trim()||!String(a.subject||'').trim()||!String(a.grade||'').trim()||!Number.isFinite(Number(a.weekly))||Number(a.weekly)<1||Number(a.weekly)>25))throw new Error('Assignments contain an invalid teacher, subject, grade or weekly lesson count (allowed 1–25).');
+ if(x.subjectAbbreviations!=null&&(typeof x.subjectAbbreviations!=='object'||Array.isArray(x.subjectAbbreviations)))throw new Error('Subject abbreviations section is invalid.');
  for(const k of ['rules','settings','schoolBranding'])if(x[k]!=null&&(typeof x[k]!=='object'||Array.isArray(x[k])))throw new Error(`${k} section is invalid.`);
  if(x.seniorBlocks!=null&&(typeof x.seniorBlocks!=='object'||Array.isArray(x.seniorBlocks)))throw new Error('Senior School blocks section is invalid.');
  if(x.roomAllocations!=null&&(typeof x.roomAllocations!=='object'||Array.isArray(x.roomAllocations)))throw new Error('Room allocations section is invalid.');
  if(x.timetable!=null){const t=x.timetable;if(typeof t!=='object'||Array.isArray(t)||!Array.isArray(t.grades)||!t.grid||typeof t.grid!=='object'||!t.settings||!Number.isInteger(Number(t.settings.periods))||Number(t.settings.periods)<1||Number(t.settings.periods)>10)throw new Error('Timetable structure or period settings are invalid.');const gs=new Set(t.grades.map(String));if(gs.size!==t.grades.length||t.grades.some(g=>!String(g).trim()))throw new Error('Timetable contains duplicate or empty grade names.');for(const g of t.grades){if(!t.grid[g]||typeof t.grid[g]!=='object'||Array.isArray(t.grid[g]))throw new Error(`Timetable grid for ${g} is missing or invalid.`);for(let d=0;d<5;d++)for(const [p,c] of Object.entries(t.grid[g][d]||{})){if(!/^\d+$/.test(p)||+p<1||+p>Number(t.settings.periods))throw new Error(`Timetable contains an invalid period for ${g}.`);if(c!=null&&(typeof c!=='object'||Array.isArray(c)))throw new Error(`Timetable cell ${g}/${d}/${p} is invalid.`);}}}
  if(x.schoolUid&&window.__rasmStorageScope!=='guest'&&x.schoolUid!==window.__rasmStorageScope)throw new Error('This backup belongs to a different school account.');if(x.schoolUid&&window.__rasmStorageScope==='guest')throw new Error('Sign in to the school account that owns this backup before restoring it.');return x;
 }
-$('restoreFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>25*1024*1024)throw new Error('Backup is larger than the 25 MB safety limit.');const x=validateRasmBackup(JSON.parse(await file.text()));const snapshot={assignments,customGrades,customSubjectNames,deletedSubjects,localTeachers,seniorCombinations,seniorBlocks,seniorRooms,rules,timetable,adjustmentHistory,inactiveTeachers,schoolBranding,settings:getSettings(),grades:window.__savedGradeSelection,versions:window.RASM360Management?.getVersions?.(),rooms:window.RASM360Management?.getRooms?.()};
- const apply=(data)=>{assignments=data.assignments||[];customGrades=data.customGrades||[];customSubjectNames=data.customSubjectNames||[];deletedSubjects=data.deletedSubjects||[];localTeachers=data.localTeachers||[];seniorCombinations=data.seniorCombinations||[];seniorBlocks=data.seniorBlocks&&typeof data.seniorBlocks==='object'&&!Array.isArray(data.seniorBlocks)?data.seniorBlocks:{};seniorRooms=data.seniorRooms||[];rules={...rules,...(data.rules||{})};rules.double=Array.isArray(rules.double)?rules.double:[];rules.morning=Array.isArray(rules.morning)?rules.morning:[];rules.noConsecutivePairs=Array.isArray(rules.noConsecutivePairs)?rules.noConsecutivePairs:[];rules.sameTimePairs=Array.isArray(rules.sameTimePairs)?rules.sameTimePairs:[];rules.stroked=Array.isArray(rules.stroked)?rules.stroked:[];rules.dailyMax=rules.dailyMax&&typeof rules.dailyMax==='object'&&!Array.isArray(rules.dailyMax)?rules.dailyMax:{};rules.freeAfternoons=Array.isArray(rules.freeAfternoons)?rules.freeAfternoons:[];rules.freeAfternoonsByDay=rules.freeAfternoonsByDay||Object.fromEntries(rules.freeAfternoons.map(n=>[n,[...DAYS]]));if(!Number.isFinite(Number(rules.cutoff))||Number(rules.cutoff)<100)rules.cutoff=780;timetable=data.timetable||null;adjustmentHistory=data.adjustmentHistory||[];inactiveTeachers=data.inactiveTeachers||[];if(data.settings)Object.entries(data.settings).forEach(([k,v])=>{if($(k))$(k).value=v});if(data.grades)window.__savedGradeSelection=data.grades;if(data.schoolBranding)schoolBranding={...schoolBranding,...data.schoolBranding};};
+$('restoreFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>25*1024*1024)throw new Error('Backup is larger than the 25 MB safety limit.');const x=validateRasmBackup(JSON.parse(await file.text()));const snapshot={assignments,customGrades,customSubjectNames,deletedSubjects,subjectAbbreviations,localTeachers,seniorCombinations,seniorBlocks,seniorRooms,rules,timetable,adjustmentHistory,inactiveTeachers,schoolBranding,settings:getSettings(),grades:window.__savedGradeSelection,versions:window.RASM360Management?.getVersions?.(),rooms:window.RASM360Management?.getRooms?.()};
+ const apply=(data)=>{assignments=data.assignments||[];customGrades=data.customGrades||[];customSubjectNames=data.customSubjectNames||[];deletedSubjects=data.deletedSubjects||[];subjectAbbreviations=data.subjectAbbreviations&&typeof data.subjectAbbreviations==='object'&&!Array.isArray(data.subjectAbbreviations)?data.subjectAbbreviations:{};localTeachers=data.localTeachers||[];seniorCombinations=data.seniorCombinations||[];seniorBlocks=data.seniorBlocks&&typeof data.seniorBlocks==='object'&&!Array.isArray(data.seniorBlocks)?data.seniorBlocks:{};seniorRooms=data.seniorRooms||[];rules={...rules,...(data.rules||{})};rules.double=Array.isArray(rules.double)?rules.double:[];rules.morning=Array.isArray(rules.morning)?rules.morning:[];rules.noConsecutivePairs=Array.isArray(rules.noConsecutivePairs)?rules.noConsecutivePairs:[];rules.sameTimePairs=Array.isArray(rules.sameTimePairs)?rules.sameTimePairs:[];rules.stroked=Array.isArray(rules.stroked)?rules.stroked:[];rules.dailyMax=rules.dailyMax&&typeof rules.dailyMax==='object'&&!Array.isArray(rules.dailyMax)?rules.dailyMax:{};rules.freeAfternoons=Array.isArray(rules.freeAfternoons)?rules.freeAfternoons:[];rules.freeAfternoonsByDay=rules.freeAfternoonsByDay||Object.fromEntries(rules.freeAfternoons.map(n=>[n,[...DAYS]]));if(!Number.isFinite(Number(rules.cutoff))||Number(rules.cutoff)<100)rules.cutoff=780;timetable=data.timetable||null;adjustmentHistory=data.adjustmentHistory||[];inactiveTeachers=data.inactiveTeachers||[];if(data.settings){Object.entries(data.settings).forEach(([k,v])=>{if($(k)&&k!=='lessonTimes')$(k).value=v});initialiseDailyLessons(data.settings.lessonTimes);}if(data.grades)window.__savedGradeSelection=data.grades;if(data.schoolBranding)schoolBranding={...schoolBranding,...data.schoolBranding};};
  try{apply(x);if(typeof window.__rasmApplyExtendedBackup==='function')window.__rasmApplyExtendedBackup(x);if(!save())throw new Error('The restored workspace could not be saved.');}catch(commitError){apply(snapshot);if(snapshot.versions&&window.RASM360Management?.setVersions)window.RASM360Management.setVersions(snapshot.versions);if(snapshot.rooms&&window.RASM360Management?.setRooms)window.RASM360Management.setRooms(snapshot.rooms);save();throw commitError;}
  renderSchoolBranding();initGrades();renderAll();renderSeniorModule();if(timetable){renderTimetable();renderChecks();}$('generationMode').dispatchEvent(new Event('change'));showStatus('Backup validated, restored and saved to this school’s browser workspace.');
  }catch(err){console.error('RASM backup restore rejected:',err);showStatus('Backup was not restored: '+(err.message||'invalid file')+'. Existing workspace retained.','err');}finally{e.target.value='';}};
-$('resetAll').onclick=async()=>{if(await askConfirm('Reset all timetable data?','This deletes all saved assignments, rules and the timetable from this browser. Download a backup first if needed.','Reset everything')){assignments=[];customGrades=[];customSubjectNames=[];deletedSubjects=[];localTeachers=[];seniorCombinations=[];seniorBlocks={};seniorRooms=[];seniorEditId=null;timetable=null;adjustmentHistory=[];inactiveTeachers=[];rules={double:[],morning:[],stroked:[],freeAfternoons:[],freeAfternoonsByDay:{},cutoff:780,strictDouble:true,avoidSameDay:true,dailyMax:{}};localStorage.removeItem(rasmStorageKey('timetable'));renderAll();$('timetable').innerHTML='<p class="muted">No timetable generated.</p>';$('checks').textContent='No timetable generated yet.';showStatus('All local timetable data reset.');}};
+$('resetAll').onclick=async()=>{if(await askConfirm('Reset all timetable data?','This deletes all saved assignments, rules and the timetable from this browser. Download a backup first if needed.','Reset everything')){assignments=[];customGrades=[];customSubjectNames=[];deletedSubjects=[];subjectAbbreviations={};localTeachers=[];seniorCombinations=[];seniorBlocks={};seniorRooms=[];seniorEditId=null;timetable=null;adjustmentHistory=[];inactiveTeachers=[];rules={double:[],morning:[],stroked:[],freeAfternoons:[],freeAfternoonsByDay:{},cutoff:780,strictDouble:true,avoidSameDay:true,dailyMax:{}};localStorage.removeItem(rasmStorageKey('timetable'));renderAll();$('timetable').innerHTML='<p class="muted">No timetable generated.</p>';$('checks').textContent='No timetable generated yet.';showStatus('All local timetable data reset.');}};
 $('morningCutoff').onchange=()=>{rules.cutoff=+$('morningCutoff').value;save();};$('strictDouble').onchange=()=>{rules.strictDouble=$('strictDouble').checked;save();};$('avoidSameDay').onchange=()=>{rules.avoidSameDay=true;$('avoidSameDay').checked=true;$('avoidSameDay').disabled=true;save();};
-document.querySelectorAll('#setup input,#setup select').forEach(x=>x.addEventListener('change',save));
+initialiseDailyLessons();
+ $('addDailyLessonBtn').onclick=()=>{if(dailyLessonTimes.length>=12){showStatus('A maximum of 12 lessons can be added per day.','err');return;}const end=clockToMinutes(dailyLessonTimes[dailyLessonTimes.length-1].end);if(!Number.isFinite(end)||end>=1439){showStatus('Set a valid end time for the last lesson before adding another.','err');return;}const d=Math.max(20,Number($('duration').value)||40);dailyLessonTimes.push({start:minutesToClock(end),end:minutesToClock(Math.min(1439,end+d))});renderDailyLessons();save();};
+ $('resetDailyLessonsBtn').onclick=()=>{initialiseDailyLessons(null);save();};
+ $('dailyLessonsBody').addEventListener('change',e=>{const input=e.target.closest('[data-lesson-index]');if(!input)return;const i=Number(input.dataset.lessonIndex),field=input.dataset.lessonField;if(!dailyLessonTimes[i]||!['start','end'].includes(field))return;dailyLessonTimes[i][field]=input.value;renderDailyLessons();save();});
+ $('dailyLessonsBody').addEventListener('click',e=>{const btn=e.target.closest('[data-remove-lesson]');if(!btn)return;dailyLessonTimes.splice(Number(btn.dataset.removeLesson),1);renderDailyLessons();save();});
+ document.querySelectorAll('#setup input:not(#duration),#setup select:not(#periods)').forEach(x=>x.addEventListener('change',()=>{renderDailyLessons();save();}));
 const hadSavedSetup=!!localStorage.getItem(rasmStorageKey('timetable'));
 restoreSaved();
 renderSchoolBranding();
@@ -2869,7 +2923,7 @@ initGrades();renderAll();renderSeniorModule();if(timetable){renderTimetable();re
    setTimeout(()=>{if(timetable)refresh();},0);
  },false);
  // Include management data in the existing JSON backup without changing its established schema.
- const backup=$id('backupBtn');if(backup)backup.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(window.__rasmPaymentApproved!==true){showStatus('A full timetable backup is available after payment approval.','err');return;}const data={schemaVersion:2,schoolUid:window.__rasmStorageScope==='guest'?null:window.__rasmStorageScope,assignments,customGrades,customSubjectNames,deletedSubjects,localTeachers,rules,timetable,settings:getSettings(),grades:selectedGrades(),schoolBranding,adjustmentHistory,inactiveTeachers,seniorCombinations,seniorBlocks,seniorRooms,managementVersions:versions,roomAllocations:rooms};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='rasm360-timetable-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},true);
+ const backup=$id('backupBtn');if(backup)backup.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(window.__rasmPaymentApproved!==true){showStatus('A full timetable backup is available after payment approval.','err');return;}const data={schemaVersion:2,schoolUid:window.__rasmStorageScope==='guest'?null:window.__rasmStorageScope,assignments,customGrades,customSubjectNames,deletedSubjects,subjectAbbreviations,localTeachers,rules,timetable,settings:getSettings(),grades:selectedGrades(),schoolBranding,adjustmentHistory,inactiveTeachers,seniorCombinations,seniorBlocks,seniorRooms,managementVersions:versions,roomAllocations:rooms};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='rasm360-timetable-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},true);
  // Extended backup sections are applied only after the main backup validator succeeds.
  window.__rasmApplyExtendedBackup=x=>{const oldV=versions,oldR=rooms;if(Array.isArray(x.managementVersions))versions=x.managementVersions;if(x.roomAllocations&&typeof x.roomAllocations==='object'&&!Array.isArray(x.roomAllocations))rooms=x.roomAllocations;if(!persist()){versions=oldV;rooms=oldR;throw new Error('Management versions or room allocations could not be saved.');}return true;};
  const originalReset=$id('resetAll');if(originalReset)originalReset.addEventListener('click',()=>{setTimeout(()=>{if(!localStorage.getItem(rasmStorageKey('timetable'))){versions=[];rooms={};persist();refresh();}},500)});
@@ -2929,7 +2983,33 @@ function setSchoolWorkspace(school,user,paymentApproved){
 }
 function showMessage(text,type='info'){msg.textContent=text;msg.className='auth-message '+type;}
 function clearMessage(){msg.textContent='';msg.className='auth-message';}
-function setBusy(busy){document.querySelectorAll('#schoolAuthGate button[type="submit"]').forEach(b=>{b.disabled=busy;b.style.opacity=busy?'.65':'1';});}
+function setBusy(busy){
+ const loading=document.getElementById('authLoading');
+ const title=document.getElementById('authLoadingTitle');
+ const detail=document.getElementById('authLoadingText');
+ const activeForm=document.querySelector('#schoolLoginForm:not(.hidden)')||document.querySelector('#schoolRegisterForm:not(.hidden)');
+ const activeButton=activeForm?.querySelector('button[type="submit"]');
+ document.querySelectorAll('#schoolAuthGate button[type="submit"]').forEach(button=>{
+  button.disabled=busy;button.setAttribute('aria-busy',busy?'true':'false');
+ });
+ if(busy){
+  if(loading){
+   const isLogin=activeForm?.id==='schoolLoginForm';
+   title.textContent=isLogin?'Signing you in securely…':'Submitting your school registration…';
+   detail.textContent=isLogin?'Verifying your account and preparing your school workspace. Please wait.':'Saving your school details and preparing your account. Please wait.';
+   loading.classList.remove('hidden');
+  }
+  if(activeButton){
+   if(!activeButton.dataset.originalLabel)activeButton.dataset.originalLabel=activeButton.textContent.trim();
+   activeButton.innerHTML='<span class="auth-button-spinner" aria-hidden="true"></span>Please wait…';
+  }
+ }else{
+  if(loading)loading.classList.add('hidden');
+  document.querySelectorAll('#schoolAuthGate button[type="submit"]').forEach(button=>{
+   if(button.dataset.originalLabel)button.textContent=button.dataset.originalLabel;
+  });
+ }
+}
 function showLogin(){loginForm.classList.remove('hidden');registerForm.classList.add('hidden');pendingActions.classList.add('hidden');document.getElementById('showLogin').classList.add('active');document.getElementById('showRegister').classList.remove('active');clearMessage();}
 function showRegister(){registerForm.classList.remove('hidden');loginForm.classList.add('hidden');pendingActions.classList.add('hidden');document.getElementById('showRegister').classList.add('active');document.getElementById('showLogin').classList.remove('active');clearMessage();}
 function lockApp(){document.body.classList.add('auth-locked');gate.style.display='grid';}
