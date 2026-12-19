@@ -681,6 +681,25 @@ header{margin:0!important}
 #dailyLessonSummary .schedule-break-row td{background:#fff7e6;color:#92400e;font-weight:700}
 #dailyLessonSummary .schedule-lunch-row td{background:#eff6ff;color:#1e40af;font-weight:700}
 #dailyLessonSummary .schedule-games-row td{background:#f0fdf4;color:#166534;font-weight:700}
+
+/* RASM 360 geometric activity loader */
+#rasmGlobalLoader{position:fixed;inset:0;z-index:200000;display:none;place-items:center;padding:20px;background:rgba(3,20,43,.58);backdrop-filter:blur(3px)}
+#rasmGlobalLoader.is-visible{display:grid}
+#rasmGlobalLoader .rasm-loader-card{width:min(92vw,330px);padding:28px 24px 24px;border:1px solid rgba(255,255,255,.24);border-radius:20px;background:linear-gradient(145deg,#082e5c,#0757a5);box-shadow:0 22px 70px rgba(0,0,0,.3);text-align:center;color:#fff}
+.rasm-geo-loader{position:relative;width:76px;height:76px;margin:0 auto 18px;animation:rasmGeoSpin 2.8s linear infinite}
+.rasm-geo-loader span{position:absolute;inset:8px;border:4px solid transparent;border-top-color:#fff;border-right-color:#7dd3fc;border-radius:13px;transform:rotate(0deg)}
+.rasm-geo-loader span:nth-child(2){inset:16px;border-top-color:#facc15;border-left-color:#fff;transform:rotate(45deg);animation:rasmGeoReverse 1.8s linear infinite}
+.rasm-geo-loader span:nth-child(3){inset:24px;border:3px solid #8be0ff;transform:rotate(45deg);border-radius:3px;animation:rasmGeoPulse 1.2s ease-in-out infinite alternate}
+#rasmLoaderTitle{font-size:17px;font-weight:800;letter-spacing:.2px}
+#rasmLoaderMessage{font-size:13px;line-height:1.5;color:#dcecff;margin-top:7px}
+@keyframes rasmGeoSpin{to{transform:rotate(360deg)}}
+@keyframes rasmGeoReverse{to{transform:rotate(-315deg)}}
+@keyframes rasmGeoPulse{from{scale:.78;opacity:.65}to{scale:1.12;opacity:1}}
+@media(prefers-reduced-motion:reduce){.rasm-geo-loader,.rasm-geo-loader span{animation:none!important}}
+/* Keep every SweetAlert2 dialog and toast aligned to the centre of the screen. */
+.swal2-container{align-items:center!important;justify-content:center!important}
+.swal2-popup{margin:auto!important}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -890,6 +909,33 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 
 </head>
 <body class="auth-locked">
+<div id="rasmGlobalLoader" role="status" aria-live="polite" aria-hidden="true">
+  <div class="rasm-loader-card">
+    <div class="rasm-geo-loader" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div id="rasmLoaderTitle">RASM 360</div>
+    <div id="rasmLoaderMessage">Please wait while we prepare your workspace…</div>
+  </div>
+</div>
+<script>
+(function(){
+  const overlay=document.getElementById('rasmGlobalLoader');
+  const title=document.getElementById('rasmLoaderTitle');
+  const message=document.getElementById('rasmLoaderMessage');
+  window.rasmShowLoader=function(heading,detail){
+    if(!overlay)return;
+    if(title)title.textContent=heading||'RASM 360';
+    if(message)message.textContent=detail||'Please wait while we prepare your workspace…';
+    overlay.classList.add('is-visible');
+    overlay.setAttribute('aria-hidden','false');
+  };
+  window.rasmHideLoader=function(){
+    if(!overlay)return;
+    overlay.classList.remove('is-visible');
+    overlay.setAttribute('aria-hidden','true');
+  };
+})();
+</script>
+
 
 <!-- RASM TECH welcome splash: shown before the school login / main menu -->
 <div id="rasmTechSplash" aria-label="RASM Tech welcome screen" role="status">
@@ -1250,7 +1296,7 @@ window.refreshTimetableRegisteredRecords=function(){let n=syncRegisteredRecords(
 
 // SweetAlert2 is loaded when online; a compact local fallback keeps the app usable offline.
 function ensureSwalFallback(){if(window.Swal)return;window.Swal={fire(opts={}){return new Promise(resolve=>{const shade=document.createElement('div');shade.style.cssText='position:fixed;inset:0;background:#102b5066;z-index:20000;display:grid;place-items:center;padding:18px';const box=document.createElement('div');box.style.cssText='width:min(92vw,480px);background:#fff;border-radius:16px;padding:24px;box-shadow:0 18px 60px #102b5055;text-align:center;font-family:Arial,sans-serif';const title=document.createElement('h2');title.textContent=opts.title||'';title.style.cssText='margin:0 0 10px;color:#12345b;font-size:22px';const msg=document.createElement('p');msg.textContent=opts.text||opts.html||'';msg.style.cssText='white-space:pre-line;color:#43566f;line-height:1.5;margin:0 0 20px';const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:center;gap:10px';const finish=v=>{shade.remove();resolve({isConfirmed:v});};if(opts.showCancelButton){const cancel=document.createElement('button');cancel.textContent=opts.cancelButtonText||'Cancel';cancel.style.cssText='background:#e8eef7;color:#18385f';cancel.onclick=()=>finish(false);actions.append(cancel);}const ok=document.createElement('button');ok.textContent=opts.confirmButtonText||'OK';ok.style.cssText='background:#0866d9;color:white';ok.onclick=()=>finish(true);actions.append(ok);box.append(title,msg,actions);shade.append(box);document.body.append(shade);});}};}
-function showStatus(msg,type='ok'){ensureSwalFallback();if(window.Swal&&typeof window.Swal.fire==='function'){window.Swal.fire({toast:true,position:'top-end',icon:type==='err'?'error':'success',title:String(msg),showConfirmButton:false,timer:type==='err'?6500:3500,timerProgressBar:true});}}
+function showStatus(msg,type='ok'){ensureSwalFallback();if(window.Swal&&typeof window.Swal.fire==='function'){window.Swal.fire({toast:false,position:'center',icon:type==='err'?'error':'success',title:String(msg),showConfirmButton:false,timer:type==='err'?6500:3500,timerProgressBar:true,customClass:{popup:'rasm-centred-alert'}});}}
 async function askConfirm(title,text,confirmText='Yes, continue'){ensureSwalFallback();const result=await window.Swal.fire({title,text,icon:'warning',showCancelButton:true,confirmButtonText:confirmText,cancelButtonText:'Cancel',reverseButtons:true});return !!result.isConfirmed;}
 function selectedGrades(){return [...document.querySelectorAll('#grades input:checked')].map(x=>x.value)}
 function initGrades(){const existing=[...document.querySelectorAll('#grades input')],prior=new Set(existing.filter(x=>x.checked).map(x=>x.value)),had=existing.length>0;if(window.__savedGradeSelection){prior.clear();window.__savedGradeSelection.forEach(g=>prior.add(g));}const gs=gradeListFromRecords();$('grades').innerHTML=gs.map(g=>`<label class="checkline"><input type="checkbox" value="${esc(g)}" ${(!had&&!window.__savedGradeSelection||prior.has(g))?'checked':''}> ${esc(g)}</label>`).join('');window.__savedGradeSelection=null;document.querySelectorAll('#grades input').forEach(i=>i.addEventListener('change',()=>{save();renderAll();}));}
@@ -3031,7 +3077,14 @@ function exportCSV(){if(!timetable){showStatus('Generate a timetable first.','er
  if($('generationMode').value==='master'){let rows=[['Time',...DAYS]];for(let sl of timetable.slots){let row=[sl.time+(sl.kind==='lesson'?' Lesson '+sl.period:' '+sl.label)];for(let d=0;d<5;d++){let cell=[];for(let g of timetable.grades){const combos=seniorCombinationsFor(seniorGradeKey(g));if(combos.length){for(const combo of combos){const x=timetable.combinationGrid?.[combo.id]?.[d]?.[sl.period];if(x)cell.push(`${combo.name}: ${x.subject} (${x.teacher})${x.elective?` [BLOCK ${x.block}]`:''}${x.room?` Room ${x.room}`:''}`);}continue;}const x=timetable.grid[g]?.[d]?.[sl.period];if(x)cell.push(`${g}: ${x.subject} (${x.teacher})`);else if(sl.kind==='lesson'&&isGrade46(g)&&sl.end>mins('14:40'))cell.push(`${g}: NON-FORMAL / CLUBS / CO-CURRICULAR / GAMES`);}row.push(cell.join(' | ')||(sl.kind==='lesson'?'No class assigned':sl.label||''));}rows.push(row);}download(rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n'),'RASM360_Master_Whole_School_Timetable.csv','text/csv;charset=utf-8');return;}
  let g=$('viewGrade').value,rows=[['Time',...DAYS]];for(let sl of timetable.slots){let row=[sl.time+(sl.kind==='lesson'?' Lesson '+sl.period:' '+sl.label)];for(let d=0;d<5;d++){let x=sl.kind==='lesson'?timetable.grid[g][d][sl.period]:null;row.push(x?`${x.subject} (${x.teacher})`:(sl.kind==='lesson'&&isGrade46(g)&&sl.end>mins('14:40')?'NON-FORMAL / CLUBS / CO-CURRICULAR / GAMES':sl.label||''));}rows.push(row);}let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download(csv,`Grade_${g}_Timetable.csv`,'text/csv;charset=utf-8');}
 function download(content,name,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));if(b.dataset.tab==='gradeLessonCount')renderGradeLessonCount();}));$('classAssignmentsGrade').onchange=renderClassAssignments;
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  const sectionName=(b.querySelector('span:last-child')?.textContent||'section').trim();
+  if(window.rasmShowLoader)window.rasmShowLoader('Opening '+sectionName+'…','Loading your selected timetable workspace.');
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));
+  if(b.dataset.tab==='gradeLessonCount')renderGradeLessonCount();
+  requestAnimationFrame(()=>setTimeout(()=>window.rasmHideLoader&&window.rasmHideLoader(),380));
+}));$('classAssignmentsGrade').onchange=renderClassAssignments;
 $('mainMenuAddSubjects').onclick=addSubjectsFromMainMenu;$('addSelectedStandardSubjects').onclick=addSelectedStandardSubjects;$('selectAllStandardSubjects').onclick=()=>{document.querySelectorAll('[data-standard-subject]').forEach(x=>x.checked=true);updateStandardSubjectCount();};$('clearStandardSubjectSelection').onclick=()=>{document.querySelectorAll('[data-standard-subject]').forEach(x=>x.checked=false);updateStandardSubjectCount();};renderStandardSubjectPicker();$('mainMenuSubjectName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSubjectsFromMainMenu();}});$('registerTeacherBtn').onclick=registerTeacher;$('assignGrade').onchange=()=>{if(schoolWideMode)return;activeAssignSubject='';subjectAssignQueue=[];selectedAssignSubjects.clear();renderSubjectPicker();renderSubjectAssignPanel();save();};$('startSubjectAssignments').onclick=startSelectedSubjectAssignments;$('clearSubjectSelection').onclick=()=>{selectedAssignSubjects.clear();subjectAssignQueue=[];schoolWideGradeQueue=[];schoolWideSubject='';schoolWideMode=false;activeAssignSubject='';renderSubjectPicker();renderSubjectAssignPanel();if($('subjectAssignSelectionStatus'))$('subjectAssignSelectionStatus').textContent='Selection cleared. No subjects are queued.';};$('assignTeacher').onchange=()=>{};$('addGradeBtn').onclick=addCustomGrade;$('newGradeName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCustomGrade();}});$('addAssignment').onclick=addAssignment;$('clearAssignments').onclick=async()=>{if(await askConfirm('Clear assignments?','All teacher-subject assignments will be removed.','Clear assignments')){assignments=[];timetable=null;renderAll();save();showStatus('Assignments cleared.');}};
 $('addNoConsecutivePair').onclick=()=>{const a=$('noConsecutiveSubjectA').value,b=$('noConsecutiveSubjectB').value;if(!a||!b){showStatus('Select both subjects before saving the rule.','err');return;}if(String(a).trim().toLowerCase()===String(b).trim().toLowerCase()){showStatus('Choose two different subjects.','err');return;}rules.noConsecutivePairs=Array.isArray(rules.noConsecutivePairs)?rules.noConsecutivePairs:[];const exists=rules.noConsecutivePairs.some(pair=>pair.length>=2&&((String(pair[0]).trim().toLowerCase()===String(a).trim().toLowerCase()&&String(pair[1]).trim().toLowerCase()===String(b).trim().toLowerCase())||(String(pair[0]).trim().toLowerCase()===String(b).trim().toLowerCase()&&String(pair[1]).trim().toLowerCase()===String(a).trim().toLowerCase())));if(exists){showStatus('That subject-pair rule already exists.','err');return;}rules.noConsecutivePairs.push([a,b]);timetable=null;save();renderRules();showStatus(`${a} and ${b} will not be scheduled in consecutive lessons.`);};
 $('addSameTimePair').onclick=()=>{const selected=[...document.querySelectorAll('[data-same-time-subject]:checked')].map(x=>x.value);if(selected.length<2){showStatus('Select at least two subjects before saving the simultaneous rule.','err');return;}rules.sameTimePairs=Array.isArray(rules.sameTimePairs)?rules.sameTimePairs:[];const normName=x=>String(x||'').trim().toLowerCase();let added=0;for(let i=1;i<selected.length;i++){const a=selected[0],b=selected[i];const exists=rules.sameTimePairs.some(pair=>pair?.length>=2&&((normName(pair[0])===normName(a)&&normName(pair[1])===normName(b))||(normName(pair[0])===normName(b)&&normName(pair[1])===normName(a))));if(!exists){rules.sameTimePairs.push([a,b]);added++;}}if(!added){showStatus('All simultaneous links for the selected subjects already exist.','err');return;}timetable=null;save();renderRules();showStatus(`${selected.join(', ')} will be synchronized in the same lesson periods. Shared periods count once toward each grade timetable.`);};
@@ -3109,7 +3162,12 @@ initGrades();renderAll();renderSeniorModule();if(timetable){renderTimetable();re
  <div class="panel"><h2>5. Certification and publication controls</h2><div id="certReport" class="mode-note">Generate a timetable to view certification.</div><p class="small">Publishing remains blocked whenever the generator reports unplaced lessons, teacher clashes or rule violations. Manual edits require the checks to be rerun.</p><button type="button" id="runCert">Run independent checks</button></div>
  </section>`;
  const nav=document.querySelector('.tabs');if(nav&&!$id('management')){nav.insertAdjacentHTML('beforeend','<button class="tab nav-management" data-tab="management"><span class="nav-icon" aria-hidden="true">📊</span><span>7. Management &amp; Analytics</span></button>');document.querySelector('#mainWorkspace').insertAdjacentHTML('beforeend',panel);}
- document.addEventListener('click',e=>{const b=e.target.closest('[data-tab="management"]');if(b){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!=='management'));setTimeout(refresh,0)}});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-tab="management"]');if(b){
+  if(window.rasmShowLoader)window.rasmShowLoader('Opening Management & Analytics…','Preparing school management reports and insights.');
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!=='management'));
+  setTimeout(()=>{refresh();setTimeout(()=>window.rasmHideLoader&&window.rasmHideLoader(),380);},0);
+}});
  const days=['Monday','Tuesday','Wednesday','Thursday','Friday'];
  function listTeachers(){return [...new Set((assignments||[]).map(a=>a.teacher).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
  function teacherSlotSummary(teacher){const slots=new Map();for(const g of (timetable?.grades||[]))for(let d=0;d<5;d++)for(let p=1;p<=(timetable?.settings?.periods||0);p++){const c=timetable?.grid?.[g]?.[d]?.[p];if(!c||c.activity)continue;const members=Array.isArray(c.members)&&c.members.length?c.members:[{teacher:c.teacher}];if(members.some(m=>String(m?.teacher||'').trim().toLocaleLowerCase()===String(teacher).trim().toLocaleLowerCase())){const key=`${d}|${p}`;if(!slots.has(key))slots.set(key,[]);slots.get(key).push(g);}}return {total:slots.size,slots:[...slots.entries()].map(([key,gs])=>{const [d,p]=key.split('|');return `${[...new Set(gs)].join('/')}: ${days[+d]} L${p}`;})};}
@@ -3222,10 +3280,18 @@ function setSchoolWorkspace(school,user,paymentApproved){
 }
 function showMessage(text,type='info'){msg.textContent=text;msg.className='auth-message '+type;}
 function clearMessage(){msg.textContent='';msg.className='auth-message';}
-function setBusy(busy){document.querySelectorAll('#schoolAuthGate button[type="submit"]').forEach(b=>{b.disabled=busy;b.style.opacity=busy?'.65':'1';});}
+function setBusy(busy){
+  document.querySelectorAll('#schoolAuthGate button[type="submit"]').forEach(b=>{b.disabled=busy;b.style.opacity=busy?'.65':'1';});
+  if(busy){
+    const registering=!registerForm.classList.contains('hidden');
+    window.rasmShowLoader(registering?'Registering your school…':'Signing you in…',registering?'Creating your secure school account and saving its registration details.':'Verifying your account and loading your school workspace.');
+  }else if(!window.__rasmRegistrationReloadPending){
+    window.rasmHideLoader();
+  }
+}
 function showLogin(){loginForm.classList.remove('hidden');registerForm.classList.add('hidden');pendingActions.classList.add('hidden');document.getElementById('showLogin').classList.add('active');document.getElementById('showRegister').classList.remove('active');clearMessage();}
 function showRegister(){registerForm.classList.remove('hidden');loginForm.classList.add('hidden');pendingActions.classList.add('hidden');document.getElementById('showRegister').classList.add('active');document.getElementById('showLogin').classList.remove('active');clearMessage();}
-function lockApp(){document.body.classList.add('auth-locked');gate.style.display='grid';}
+function lockApp(){if(window.rasmHideLoader)window.rasmHideLoader();document.body.classList.add('auth-locked');gate.style.display='grid';}
 function unlockApp(){document.body.classList.remove('auth-locked');gate.style.display='none';}
 function stopSchoolListener(){if(schoolUnsubscribe){schoolUnsubscribe();schoolUnsubscribe=null;}}
 function friendlyError(e){const c=e?.code||'';const map={
@@ -3363,7 +3429,7 @@ countySelect.addEventListener('change',()=>{
    // The school document now exists. Switch the browser's local-data scope only
    // after the Firestore write has completed, then reload into that school scope.
    localStorage.setItem('rasm360_active_scope',createdUser.uid);
-   setTimeout(()=>window.location.reload(),700);
+   window.__rasmRegistrationReloadPending=true;window.rasmShowLoader('Finishing school registration…','Your school profile has been saved. Opening your secure workspace…');setTimeout(()=>window.location.reload(),700);
   }catch(err){
    if(createdUser&&!schoolProfileCreated){try{await deleteUser(createdUser);createdUser=null;}catch(rollbackErr){console.error('Auth rollback failed after school profile creation error:',rollbackErr);showMessage('The login account was created but its school profile could not be saved, and automatic rollback failed. Do not register again with another email. Sign in with this account and contact support to complete the school profile. Original error: '+friendlyError(err),'error');return;}}
    showMessage(friendlyError(err),'error');
